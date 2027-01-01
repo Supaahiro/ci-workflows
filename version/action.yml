@@ -1,0 +1,34 @@
+name: Version
+description: Decides whether a run publishes, and computes its version. Needs a checkout with fetch-depth 0.
+
+inputs:
+  profile:
+    description: "simple: topic branches merge into master. gitflow: also develop, release/* and hotfix/*."
+    required: true
+  release-on:
+    description: "merge: a merge into master is a release. manual: only a run started by hand on master is one (simple profile)."
+    default: merge
+
+outputs:
+  publish:
+    description: true or false
+    value: ${{ steps.version.outputs.publish }}
+  is_prerelease:
+    description: true or false
+    value: ${{ steps.version.outputs.is_prerelease }}
+  version:
+    description: Semantic version without "v". Empty if there is nothing to publish, except with manual, which gives a preview.
+    value: ${{ steps.version.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+        RELEASE_ON: ${{ inputs.release-on }}
+        EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+        COMMIT_MSG: ${{ github.event.head_commit.message }}
+      run: bash "$GITHUB_ACTION_PATH/version.sh"

@@ -1,0 +1,25 @@
+name: GitHub Release
+description: Writes SHA256SUMS, the tag and the GitHub Release. The job needs the permission "contents" with "write", and no checkout.
+
+inputs:
+  version:
+    description: Semantic version without "v"
+    required: true
+  is_prerelease:
+    description: true or false
+    required: true
+  files:
+    description: Files to attach, one path or pattern per line. Each has to match at least one file.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        IS_PRERELEASE: ${{ inputs.is_prerelease }}
+        FILES: ${{ inputs.files }}
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: bash "$GITHUB_ACTION_PATH/release.sh"

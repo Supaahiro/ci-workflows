@@ -1,0 +1,86 @@
+# GitVersion 7 rules of the gitflow profile: topic branches merge into develop, develop into master, and a hotfix is released from its branch.
+# The step of a stable release comes from the tags of the pre-releases on develop.
+calculation:
+  mode: ContinuousDeployment
+
+  commit-message-incrementing: Disabled
+
+  branches:
+    master:
+      regex: ^master$
+      label: ""
+      increment: Patch
+      is-main-branch: true
+
+    develop:
+      regex: ^develop$
+      label: dev
+      increment: Minor
+      track-merge-target: false
+      source-branches: [master]
+
+    feature:
+      regex: ^feat(ure)?/
+      label: feat
+      increment: Minor
+      source-branches: [develop]
+
+    fix:
+      regex: ^fix/
+      label: fix
+      increment: Patch
+      source-branches: [develop]
+
+    perf:
+      regex: ^perf/
+      label: perf
+      increment: Patch
+      source-branches: [develop]
+
+    refactor:
+      regex: ^refactor/
+      label: refactor
+      increment: None
+      source-branches: [develop]
+
+    docs:
+      regex: ^docs/
+      label: docs
+      increment: None
+      source-branches: [develop]
+
+    style:
+      regex: ^style/
+      label: style
+      increment: None
+      source-branches: [develop]
+
+    test:
+      regex: ^test/
+      label: test
+      increment: None
+      source-branches: [develop]
+
+    ci:
+      regex: ^ci/
+      label: ci
+      increment: None
+      source-branches: [develop]
+
+    release:
+      regex: ^release/
+      label: rc
+      increment: Minor
+      source-branches: [develop]
+
+    hotfix:
+      regex: ^hotfix/
+      label: hotfix
+      increment: Patch
+      source-branches: [master]
+
+    chore:
+      regex: ^chore/
+      label: chore
+      increment: None
+      source-branches: [master]
