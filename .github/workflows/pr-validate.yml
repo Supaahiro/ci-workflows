@@ -1,0 +1,53 @@
+name: PR validation
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # This repository is public: never a self-hosted runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Lint
+        run: |
+          yamllint --strict -d '{extends: default, rules: {document-start: disable, truthy: disable, line-length: disable, comments: {min-spaces-from-content: 1}}}' .
+          shellcheck ./*/*.sh
+      - run: bash version/test.sh
+      - run: bash github-release/test.sh
+
+      # The actions themselves, as a consumer calls them. This gh only prints, so nothing is published.
+      - id: version
+        uses: ./version
+        with:
+          profile: simple
+          release-on: manual
+      - name: Replace gh
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\n[ "$1" = api ] || echo "$@"\n' > "$RUNNER_TEMP/bin/gh"
+          chmod +x "$RUNNER_TEMP/bin/gh"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check the preview
+        env:
+          OUTPUTS: ${{ steps.version.outputs.publish }} ${{ steps.version.outputs.is_prerelease }} ${{ steps.version.outputs.version }}
+        run: |
+          echo "$OUTPUTS"
+          [[ $OUTPUTS =~ ^false\ true\ [0-9]+\.[0-9]+\.[0-9]+-preview\.g[0-9a-f]+$ ]]
+      - uses: ./github-release
+        with:
+          version: ${{ steps.version.outputs.version }}
+          is_prerelease: ${{ steps.version.outputs.is_prerelease }}
+          files: README.md

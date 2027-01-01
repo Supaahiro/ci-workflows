@@ -1,0 +1,27 @@
+# GitVersion 7 rules of the simple profile: topic branches merge into master, and every merge except chore/* is a release.
+# Mainline takes the step from the branch name in the merge commit. A squash always counts as a patch.
+calculation:
+  mode: ContinuousDeployment
+  strategies: [ConfiguredNextVersion, Mainline]
+  commit-message-incrementing: Disabled
+  branches:
+    master:
+      regex: ^master$
+      label: ""
+      increment: Patch
+      is-main-branch: true
+      source-branches: []
+    # ContinuousDelivery numbers every commit of a branch. The branch name keeps the pre-releases of parallel branches apart.
+    feature:
+      regex: ^feat(ure)?/(?<BranchName>.+)
+      mode: ContinuousDelivery
+      label: "{BranchName}"
+      increment: Minor
+      source-branches: [master]
+    # None would make a merge compute a version that is already released.
+    topic:
+      regex: ^(fix|perf|refactor|docs|style|test|ci|chore)/(?<BranchName>.+)
+      mode: ContinuousDelivery
+      label: "{BranchName}"
+      increment: Patch
+      source-branches: [master]
